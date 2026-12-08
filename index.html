@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A simple, private job application tracker.">
+  <title>Job Application Tracker</title>
+  <style>
+    :root { font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; color: #202536; background: #f5f6fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    header { background: #202536; color: white; padding: 28px 20px; }
+    .wrap { max-width: 1050px; margin: auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+    header p { margin: 0; color: #d8dbea; }
+    main { max-width: 1050px; margin: 24px auto; padding: 0 16px 40px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat, .panel { background: white; border: 1px solid #e5e7ef; border-radius: 14px; padding: 17px; }
+    .stat span { display: block; color: #697086; font-size: .85rem; }
+    .stat strong { display: block; margin-top: 7px; font-size: 1.7rem; }
+    .layout { display: grid; grid-template-columns: 330px 1fr; gap: 18px; align-items: start; }
+    h2 { font-size: 1.1rem; margin: 0 0 15px; }
+    label { display: block; font-size: .88rem; font-weight: 600; margin: 12px 0 6px; }
+    input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid #d7dbea; border-radius: 8px; font: inherit; background: white; color: inherit; }
+    textarea { min-height: 75px; resize: vertical; }
+    button { border: 0; border-radius: 8px; padding: 10px 14px; font: inherit; font-weight: 650; cursor: pointer; }
+    .primary { background: #4355d9; color: white; width: 100%; margin-top: 16px; }
+    .secondary { background: #edf0ff; color: #3445bf; }
+    .danger { background: #fff0f0; color: #b42318; padding: 7px 10px; }
+    .toolbar { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 12px; }
+    .toolbar input { flex: 1; min-width: 150px; }
+    .application { border: 1px solid #e8eaf1; border-radius: 10px; padding: 13px; margin-top: 10px; }
+    .application-top { display: flex; justify-content: space-between; gap: 10px; align-items: start; }
+    .application h3 { margin: 0 0 4px; font-size: 1rem; }
+    .muted { color: #70778a; font-size: .88rem; }
+    .pill { display: inline-block; border-radius: 999px; padding: 4px 9px; background: #edf0ff; color: #3445bf; font-size: .77rem; white-space: nowrap; }
+    .details { margin-top: 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; font-size: .85rem; }
+    .empty { color: #70778a; text-align: center; padding: 28px 10px; }
+    .note { margin-top: 16px; color: #70778a; font-size: .8rem; line-height: 1.5; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <h1>Job Application Tracker</h1>
+    <p>Keep your applications, interviews and follow-ups organised in one place.</p>
+  </div></header>
+  <main>
+    <section class="stats" aria-label="Application summary">
+      <div class="stat"><span>Total applications</span><strong id="total">0</strong></div>
+      <div class="stat"><span>Interviews</span><strong id="interviews">0</strong></div>
+      <div class="stat"><span>Offers</span><strong id="offers">0</strong></div>
+      <div class="stat"><span>Follow-ups due</span><strong id="followups">0</strong></div>
+    </section>
+    <div class="layout">
+      <section class="panel">
+        <h2 id="form-heading">Add an application</h2>
+        <form id="application-form">
+          <label for="company">Company *</label>
+          <input id="company" required maxlength="80" placeholder="e.g. Example Ltd">
+          <label for="role">Job title *</label>
+          <input id="role" required maxlength="100" placeholder="e.g. Customer Support">
+          <label for="date">Date applied *</label>
+          <input id="date" type="date" required>
+          <label for="status">Status</label>
+          <select id="status">
+            <option>Applied</option><option>Assessment</option><option>Interview</option>
+            <option>Offer</option><option>Rejected</option><option>Withdrawn</option>
+          </select>
+          <label for="followup">Follow-up date</label>
+          <input id="followup" type="date">
+          <label for="link">Job posting URL</label>
+          <input id="link" type="url" placeholder="https://…">
+          <label for="notes">Notes</label>
+          <textarea id="notes" maxlength="1000" placeholder="Contact person, interview notes, next steps…"></textarea>
+          <button class="primary" type="submit" id="save-button">Save application</button>
+          <button class="secondary" type="button" id="cancel-edit" hidden style="width:100%;margin-top:8px">Cancel edit</button>
+        </form>
+        <p class="note">Your entries are stored in this browser on this device. They are not uploaded to a server. Export a backup regularly.</p>
+      </section>
+      <section class="panel">
+        <h2>Your applications</h2>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search company or role…" aria-label="Search applications">
+          <select id="filter" aria-label="Filter by status">
+            <option value="">All statuses</option><option>Applied</option><option>Assessment</option>
+            <option>Interview</option><option>Offer</option><option>Rejected</option><option>Withdrawn</option>
+          </select>
+          <button class="secondary" id="export" type="button">Export CSV</button>
+        </div>
+        <div id="application-list"><div class="empty">No applications yet. Add your first one using the form.</div></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const KEY = "job-application-tracker-v1";
+    let applications = JSON.parse(localStorage.getItem(KEY) || "[]");
+    let editingId = null;
+    const $ = id => document.getElementById(id);
+    const fields = ["company", "role", "date", "status", "followup", "link", "notes"];
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(applications)); render(); }
+    function resetForm() {
+      $("application-form").reset(); editingId = null;
+      $("form-heading").textContent = "Add an application";
+      $("save-button").textContent = "Save application";
+      $("cancel-edit").hidden = true;
+    }
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function render() {
+      $("total").textContent = applications.length;
+      $("interviews").textContent = applications.filter(a => a.status === "Interview").length;
+      $("offers").textContent = applications.filter(a => a.status === "Offer").length;
+      const today = new Date().toISOString().slice(0,10);
+      $("followups").textContent = applications.filter(a => a.followup && a.followup <= today && !["Offer","Rejected","Withdrawn"].includes(a.status)).length;
+      const query = $("search").value.toLowerCase();
+      const status = $("filter").value;
+      const shown = applications.filter(a =>
+        (!status || a.status === status) &&
+        (`${a.company} ${a.role}`.toLowerCase().includes(query))
+      ).sort((a,b) => b.date.localeCompare(a.date));
+      $("application-list").innerHTML = shown.length ? shown.map(a => `
+        <article class="application">
+          <div class="application-top">
+            <div><h3>${escapeHTML(a.role)} · ${escapeHTML(a.company)}</h3><div class="muted">Applied ${escapeHTML(a.date)}</div></div>
+            <span class="pill">${escapeHTML(a.status)}</span>
+          </div>
+          <div class="details">
+            <div><b>Follow-up:</b> ${escapeHTML(a.followup || "Not set")}</div>
+            <div><b>Job link:</b> ${a.link ? `<a href="${escapeHTML(a.link)}" target="_blank" rel="noopener">Open posting</a>` : "Not added"}</div>
+          </div>
+          ${a.notes ? `<p class="muted">${escapeHTML(a.notes)}</p>` : ""}
+          <div class="toolbar" style="margin:10px 0 0">
+            <button class="secondary" type="button" data-edit="${a.id}">Edit</button>
+            <button class="danger" type="button" data-delete="${a.id}">Delete</button>
+          </div>
+        </article>`).join("") : '<div class="empty">No matching applications found.</div>';
+    }
+    $("application-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const record = Object.fromEntries(fields.map(id => [id, $(id).value.trim()]));
+      if (editingId) applications = applications.map(a => a.id === editingId ? {...a, ...record} : a);
+      else applications.push({id: crypto.randomUUID(), ...record});
+      save(); resetForm();
+    });
+    $("cancel-edit").addEventListener("click", resetForm);
+    $("application-list").addEventListener("click", event => {
+      const editId = event.target.dataset.edit, deleteId = event.target.dataset.delete;
+      if (editId) {
+        const item = applications.find(a => a.id === editId); if (!item) return;
+        fields.forEach(id => $(id).value = item[id] || "");
+        editingId = editId; $("form-heading").textContent = "Edit application";
+        $("save-button").textContent = "Update application"; $("cancel-edit").hidden = false;
+        window.scrollTo({top:0, behavior:"smooth"});
+      }
+      if (deleteId && confirm("Delete this application?")) {
+        applications = applications.filter(a => a.id !== deleteId); save();
+        if (editingId === deleteId) resetForm();
+      }
+    });
+    $("search").addEventListener("input", render);
+    $("filter").addEventListener("change", render);
+    $("export").addEventListener("click", () => {
+      const headers = ["company","role","date","status","followup","link","notes"];
+      const csv = [headers, ...applications.map(a => headers.map(h => a[h] || ""))]
+        .map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = "job-applications.csv"; a.click(); URL.revokeObjectURL(url);
+    });
+    render();
+  </script>
+</body>
+</html>
